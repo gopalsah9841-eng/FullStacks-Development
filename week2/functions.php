@@ -24,4 +24,6 @@ function getTotalWeeks($courses) {
     fn($total, $course) => $total + (int) $course["category"]["Length"],
     0
   );
+
+  
 }
