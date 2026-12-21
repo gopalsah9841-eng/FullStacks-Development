@@ -1,8 +1,6 @@
 <?php
   require_once 'functions.php';
-  require_once 'functions.php'; // second call is safe: no "function already defined" error
 
-  // Task 2: one array, each course is its own array with the same keys
   $featuredCourses = [
     [
       "title"       => "Web Development",
@@ -29,8 +27,6 @@
       "category"    => ["Level" => "Intermediate", "Length" => "10 weeks"]
     ]
   ];
-
-  // Task 3 + 4: use the functions from functions.php
   $beginnerCourses = getCoursesByLevel($featuredCourses, "Beginner");
   $courseSummaries = getCourseSummaries($featuredCourses);
   $totalWeeks      = getTotalWeeks($featuredCourses);
@@ -99,8 +95,8 @@
         </div>
       </section>
 
-      <!-- Task 3.2: array_map via getCourseSummaries() -->
-      <!-- Task 3.3: array_reduce via getTotalWeeks() -->
+      <!-- array_map via getCourseSummaries() -->
+      <!-- array_reduce via getTotalWeeks() -->
       <section id="glance">
         <h2>Course at a Glance</h2>
         <ul>
