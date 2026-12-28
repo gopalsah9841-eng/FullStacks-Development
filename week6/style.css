@@ -347,4 +347,13 @@ input[type="file"] {
 .pagination a.current {
     background: #1e3a8a;
     color: white;
-}   
+}
+
+/* BLADE additions (Week 6) */
+.nav-user {
+    color: white;
+}
+
+.empty-message {
+    grid-column: 1 / -1;   /* the message spans every column of the card grid */
+}

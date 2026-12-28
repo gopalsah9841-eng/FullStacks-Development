@@ -5,10 +5,10 @@ require_once __DIR__ . '/blade.php';
 require_once __DIR__ . '/functions.php';
 
 //  1. Read what the visitor typed in the URl
-$search  = trim($_GET['q'] ?? '');                      // ?q=python
-$filter  = trim($_GET['filter'] ?? '');                 // ?filter=Beginner
-$page    = max(1, (int) ($_GET['page'] ?? 1));          // ?page=2
-$perPage = 3;   // small so you can see pagination with a few courses (change to 10 later)
+$search  = trim($_GET['q'] ?? '');                      
+$filter  = trim($_GET['filter'] ?? '');                 
+$page    = max(1, (int) ($_GET['page'] ?? 1));          
+$perPage = 3;   
 
 //  2. Build the WHERE part 
 $where  = [];

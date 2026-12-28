@@ -22,7 +22,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($stmt->fetch()) {
             $error = 'That username is already taken.';
         } else {
-            // store only the hash, never the plain password
             $hash = password_hash($password, PASSWORD_DEFAULT);
             $stmt = $pdo->prepare('INSERT INTO users (username, password) VALUES (?, ?)');
             $stmt->execute([$username, $hash]);
