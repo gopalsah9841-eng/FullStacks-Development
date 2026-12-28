@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/auth_check.php';   // logged out users are sent to login.php
 require __DIR__ . '/connect.php';
 require_once __DIR__ . '/functions.php';
 
@@ -8,7 +9,7 @@ if ($id === false || $id < 1) {
     exit;
 }
 
-
+// Load the one record being edited (MainImage is needed for the old file)
 $stmt = $pdo->prepare(
     'SELECT course_id, title, level, length, MainImage FROM Courses WHERE course_id = :id'
 );
@@ -20,7 +21,7 @@ if (!$record) {
 
 $levels = $pdo->query('SELECT level FROM Levels ORDER BY level')->fetchAll(PDO::FETCH_COLUMN);
 
-
+// Start the form with the saved values ("6 weeks" -> 6)
 $title  = $record['title'];
 $level  = $record['level'];
 $weeks  = (string) (int) $record['length'];
@@ -44,8 +45,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors[] = 'Length must be a whole number of weeks between 1 and 104.';
     }
 
-
-    $maxSize = 2 * 1024 * 1024; 
+    // ---------- Secure image upload: step 1, validate the file ----------
+    $maxSize = 2 * 1024 * 1024; // 2 MB
     $allowed = [
         'image/jpeg' => 'jpg',
         'image/png'  => 'png',
@@ -71,6 +72,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
+    // ---------- step 2, move the file with a random safe name ----------
     if (!$errors && $mime !== null) {
         $imageFile = bin2hex(random_bytes(16)) . '.' . $allowed[$mime];
         $imagePath = __DIR__ . '/uploads/' . $imageFile;
@@ -81,7 +83,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
-  
+    // ---------- step 3, update the database ----------
     if (!$errors) {
         try {
             $stmt = $pdo->prepare(
@@ -96,11 +98,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'title'  => $title,
                 'level'  => $level,
                 'length' => formatDuration($weeksInt),
-                'image'  => $imageFile,   
+                'image'  => $imageFile,   // NULL keeps the current image
                 'id'     => $id,
             ]);
 
-          
+            // A new image was saved, so remove the old file
             if ($imageFile !== null && !empty($record['MainImage'])) {
                 $oldPath = __DIR__ . '/uploads/' . basename($record['MainImage']);
                 if (is_file($oldPath)) {
@@ -121,8 +123,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $pageTitle = 'Edit Course | StudyHub';
-
 ?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><?= htmlspecialchars($pageTitle) ?></title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="header">
+    <h1>StudyHub</h1>
+    <p>Learn smarter, every day</p>
+  </header>
+
+  <nav>
+    <ul>
+      <li><a href="index.php#home">Home</a></li>
+      <li><a href="index.php#courses">Courses</a></li>
+      <li><a href="index.php#resources">Resources</a></li>
+      <li><a href="index.php#media">Media</a></li>
+      <li><a href="index.php#announcements">Announcements</a></li>
+      <?php if (isset($_SESSION['user_id'])): ?>
+        <li><a href="add.php">Add Course</a></li>
+        <li><a href="logout.php">Logout (<?= htmlspecialchars($_SESSION['username']) ?>)</a></li>
+      <?php else: ?>
+        <li><a href="login.php">Login</a></li>
+        <li><a href="register.php">Register</a></li>
+      <?php endif; ?>
+    </ul>
+  </nav>
 
   <main class="form-page">
     <section>
@@ -169,3 +200,10 @@ $pageTitle = 'Edit Course | StudyHub';
     </section>
   </main>
 
+  <footer>
+    <div><h3>About</h3><p>StudyHub helps students learn.</p></div>
+    <div><h3>Quick Links</h3><a href="index.php#courses">Courses</a></div>
+    <div><h3>Contact</h3><p>info@studyhub.com</p></div>
+  </footer>
+</body>
+</html>

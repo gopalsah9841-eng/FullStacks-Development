@@ -1,7 +1,9 @@
 <?php
+require_once __DIR__ . '/auth_check.php';   // logged out users are sent to login.php
 require __DIR__ . '/connect.php';
 require_once __DIR__ . '/functions.php';
 
+// Allowed levels come from the Levels table (related-record check)
 $levels = $pdo->query('SELECT level FROM Levels ORDER BY level')->fetchAll(PDO::FETCH_COLUMN);
 
 $errors = [];
@@ -28,6 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors[] = 'Length must be a whole number of weeks between 1 and 104.';
     }
 
+    // ---------- Secure image upload: step 1, validate the file ----------
     $maxSize = 2 * 1024 * 1024; // 2 MB
     $allowed = [
         'image/jpeg' => 'jpg',
@@ -55,7 +58,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
-  
+    // ---------- step 2, move the file with a random safe name ----------
     if (!$errors && $mime !== null) {
         $imageFile = bin2hex(random_bytes(16)) . '.' . $allowed[$mime];
         $imagePath = __DIR__ . '/uploads/' . $imageFile;
@@ -66,6 +69,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
+    // ---------- step 3, save the filename in the database ----------
     if (!$errors) {
         try {
             $stmt = $pdo->prepare(
@@ -81,7 +85,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             header('Location: index.php');
             exit;
         } catch (PDOException $e) {
-          
+            // The database failed, so remove the file we just saved
             if ($imagePath !== null && is_file($imagePath)) {
                 unlink($imagePath);
             }
@@ -92,8 +96,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $pageTitle = 'Add Course | StudyHub';
-
 ?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><?= htmlspecialchars($pageTitle) ?></title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="header">
+    <h1>StudyHub</h1>
+    <p>Learn smarter, every day</p>
+  </header>
+
+  <nav>
+    <ul>
+      <li><a href="index.php#home">Home</a></li>
+      <li><a href="index.php#courses">Courses</a></li>
+      <li><a href="index.php#resources">Resources</a></li>
+      <li><a href="index.php#media">Media</a></li>
+      <li><a href="index.php#announcements">Announcements</a></li>
+      <?php if (isset($_SESSION['user_id'])): ?>
+        <li><a href="add.php">Add Course</a></li>
+        <li><a href="logout.php">Logout (<?= htmlspecialchars($_SESSION['username']) ?>)</a></li>
+      <?php else: ?>
+        <li><a href="login.php">Login</a></li>
+        <li><a href="register.php">Register</a></li>
+      <?php endif; ?>
+    </ul>
+  </nav>
 
   <main class="form-page">
     <section>
@@ -133,3 +166,11 @@ $pageTitle = 'Add Course | StudyHub';
       </form>
     </section>
   </main>
+
+  <footer>
+    <div><h3>About</h3><p>StudyHub helps students learn.</p></div>
+    <div><h3>Quick Links</h3><a href="index.php#courses">Courses</a></div>
+    <div><h3>Contact</h3><p>info@studyhub.com</p></div>
+  </footer>
+</body>
+</html>

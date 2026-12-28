@@ -1,6 +1,6 @@
 <?php
 require __DIR__ .'/config.php';
-
+require_once __DIR__ . '/session_config.php';
 
 $options = [
     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,

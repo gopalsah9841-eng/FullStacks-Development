@@ -1,14 +1,15 @@
 <?php
+require_once __DIR__ . '/session_config.php';
 require __DIR__ . '/connect.php';
 require_once __DIR__ . '/functions.php';
 
+// ---------- 1. Read what the visitor typed in the URL ----------
+$search  = trim($_GET['q'] ?? '');                      // ?q=python
+$filter  = trim($_GET['filter'] ?? '');                 // ?filter=Beginner
+$page    = max(1, (int) ($_GET['page'] ?? 1));          // ?page=2
+$perPage = 3;   // small so you can see pagination with a few courses (change to 10 later)
 
-$search  = trim($_GET['q'] ?? '');                      
-$filter  = trim($_GET['filter'] ?? '');                 
-$page    = max(1, (int) ($_GET['page'] ?? 1));         
-$perPage = 3;   
-
-
+// ---------- 2. Build the WHERE part ----------
 $where  = [];
 $params = [];
 
@@ -24,7 +25,7 @@ if ($filter !== '') {
 $whereSql = $where ? ' WHERE ' . implode(' AND ', $where) : '';
 $fromSql  = ' FROM Courses c';
 
-
+// ---------- 3. Count matching rows, then work out the pages ----------
 $count = $pdo->prepare('SELECT COUNT(*)' . $fromSql . $whereSql);
 $count->execute($params);
 $totalRecords = (int) $count->fetchColumn();
@@ -32,7 +33,7 @@ $totalPages   = max(1, (int) ceil($totalRecords / $perPage));
 $page         = min($page, $totalPages);
 $offset       = ($page - 1) * $perPage;
 
-
+// ---------- 4. Get only the rows for this page ----------
 $sql = 'SELECT c.course_id, c.title, c.level, c.length, c.MainImage'
      . $fromSql . $whereSql
      . ' ORDER BY c.course_id DESC LIMIT :limit OFFSET :offset';
@@ -45,8 +46,10 @@ $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
 $stmt->execute();
 $rows = $stmt->fetchAll();
 
+// ---------- 5. Data for the filter dropdown and the summary sections ----------
 $levels = $pdo->query('SELECT level FROM Levels ORDER BY level')->fetchAll(PDO::FETCH_COLUMN);
 
+// The glance list and total must cover ALL courses, not just this page
 $allCourses      = $pdo->query('SELECT course_id, title, level, length, MainImage FROM Courses ORDER BY course_id DESC')->fetchAll();
 $beginnerCourses = getCoursesByLevel($allCourses, 'Beginner');
 $courseSummaries = getCourseSummaries($allCourses);
@@ -75,7 +78,13 @@ $pageTitle = 'StudyHub | Student Learning Resource Platform';
       <li><a href="index.php#resources">Resources</a></li>
       <li><a href="index.php#media">Media</a></li>
       <li><a href="index.php#announcements">Announcements</a></li>
-      <li><a href="add.php">Add Course</a></li>
+      <?php if (isset($_SESSION['user_id'])): ?>
+        <li><a href="add.php">Add Course</a></li>
+        <li><a href="logout.php">Logout (<?= htmlspecialchars($_SESSION['username']) ?>)</a></li>
+      <?php else: ?>
+        <li><a href="login.php">Login</a></li>
+        <li><a href="register.php">Register</a></li>
+      <?php endif; ?>
     </ul>
   </nav>
 
@@ -124,10 +133,12 @@ $pageTitle = 'StudyHub | Student Learning Resource Platform';
               <h3><?= htmlspecialchars($course['title']) ?></h3>
               <span class="badge"><?= htmlspecialchars($course['level']) ?></span>
               <p class="meta">Length: <?= htmlspecialchars($course['length']) ?></p>
-              <div class="actions">
-                <a href="edit.php?id=<?= (int) $course['course_id'] ?>">Edit</a>
-                <a href="delete.php?id=<?= (int) $course['course_id'] ?>">Delete</a>
-              </div>
+              <?php if (isset($_SESSION['user_id'])): ?>
+                <div class="actions">
+                  <a href="edit.php?id=<?= (int) $course['course_id'] ?>">Edit</a>
+                  <a href="delete.php?id=<?= (int) $course['course_id'] ?>">Delete</a>
+                </div>
+              <?php endif; ?>
             </article>
           <?php endforeach; ?>
         </div>
